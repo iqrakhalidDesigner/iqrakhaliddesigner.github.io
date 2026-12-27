@@ -14,10 +14,10 @@ const revealObserver = new IntersectionObserver(entries => {
     const target = entry.target;
     revealObserver.unobserve(target);
     if (reducedMotion.matches || target.contains(document.activeElement)) continue;
-    const experience = target.matches(".timeline dt, .role-entry");
+    const experience = target.matches(".role-entry");
     const frames = experience
-      ? [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }]
-      : [{ opacity: 0, scale: "0" }, { opacity: 1, scale: "1" }];
+      ? [{ opacity: 0, transform: target.dataset.side === "right" ? "translateX(24px)" : "translateX(-24px)" }, { opacity: 1, transform: "translateX(0)" }]
+      : [{ opacity: 0, transform: "translateY(30px)" }, { opacity: 1, transform: "translateY(0)" }];
     target.animate(frames, { duration: experience ? 420 : 300, easing: "cubic-bezier(.2,.75,.25,1)" });
   }
 }, { threshold: .08 });
@@ -285,3 +285,52 @@ guide.addEventListener("keydown", event => {
   guide.open = false;
   guide.querySelector("summary").focus();
 });
+
+const navigationToggle = document.querySelector(".nav-toggle");
+function updateNavigation() {
+ navigationToggle.hidden = !mobile.matches;
+ nav.hidden = mobile.matches && navigationToggle.getAttribute("aria-expanded") !== "true";
+}
+navigationToggle.addEventListener("click", () => {
+ const open = navigationToggle.getAttribute("aria-expanded") !== "true";
+ navigationToggle.setAttribute("aria-expanded", String(open));
+ navigationToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+ updateNavigation();
+});
+nav.addEventListener("click", event => {
+ if (!event.target.closest("a") || !mobile.matches) return;
+ navigationToggle.setAttribute("aria-expanded", "false");
+ updateNavigation();
+});
+mobile.addEventListener("change", updateNavigation);
+updateNavigation();
+document.querySelectorAll(".role-entry").forEach((role, index) => {
+ role.dataset.side = index % 2 ? "right" : "left";
+ const details = document.createElement("details");
+ const summary = document.createElement("summary");
+ summary.append(role.querySelector(".role-heading"));
+ details.append(summary);
+ while (role.firstChild) details.append(role.firstChild);
+ role.append(details);
+});
+const skillGrid = document.querySelector(".skills-grid");
+const skillCards = [...skillGrid.children];
+[2,0,1,7,6,5,3,4,8,9].forEach(index => skillGrid.append(skillCards[index]));
+document.querySelectorAll(".tool-grid li").forEach(tool => {
+ tool.title = tool.textContent.trim() + " · Listed in professional toolkit";
+});
+
+const countTarget = document.querySelector("#experience-count");
+const countObserver = new IntersectionObserver(entries => {
+ if (!entries[0].isIntersecting) return;
+ countObserver.disconnect();
+ if (reducedMotion.matches) return;
+ const start = performance.now();
+ function count(now) {
+  const progress = Math.min((now - start) / 900, 1);
+  countTarget.textContent = Math.round(progress * 10) + "+";
+  if (progress < 1) requestAnimationFrame(count);
+ }
+ requestAnimationFrame(count);
+});
+countObserver.observe(countTarget);
